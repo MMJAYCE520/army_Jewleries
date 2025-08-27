@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>M&X 製作｜傳奇衝鋒寶箱 v3（單檔）</title>
+<style>
+:root{--bg:#0b1220;--panel:#121b2e;--card:#0f172a;--accent:#5eead4;--text:#e5e7eb;--muted:#94a3b8}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#0a1020,#0b1220 30%,#0b1220);color:var(--text);font:16px/1.5 system-ui,Segoe UI,Roboto,Helvetica,Arial}
+.wrap{max-width:1100px;margin:28px auto;padding:0 16px}
+h1{font-size:26px;margin:0 0 12px}
+h2{font-size:20px;margin:22px 0 10px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:1.25fr 1fr}
+.panel{background:var(--panel);border:1px solid #1f2937;border-radius:16px;padding:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.small{font-size:12px;color:var(--muted)}
+input,button{background:#0f172a;color:var(--text);border:1px solid #1f2937;border-radius:10px;padding:10px 12px}
+input[type=number]{width:120px}
+button{cursor:pointer}
+.btn1{background:#0b3b39;border-color:#115e59}
+.btn2{background:transparent}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.kpi>div{background:#0f172a;border:1px solid #1f2937;border-radius:12px;padding:12px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,"Courier New",monospace}
+.log{max-height:210px;overflow:auto;background:#0b1020;border:1px dashed #243044;border-radius:12px;padding:8px}
+.gold{color:#ffe27a}.purple{color:#c084fc}.blue{color:#93c5fd}.green{color:#86efac}.white{color:#e5e7eb}
+table{width:100%;border-collapse:collapse;background:#0f172a;border-radius:12px;overflow:hidden}
+th,td{padding:10px;border-bottom:1px solid #1f2937;text-align:left}
+thead th{background:#0e1526;color:#cbd5e1}
+.right{text-align:right}
+.tag{display:inline-block;padding:0 8px;border-radius:999px;font-size:12px;margin-left:6px;border:1px solid #334155}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>M&X 製作｜傳奇衝鋒寶箱 v3 <span class="tag">單檔 index.html</span></h1>
+
+  <div class="grid g2">
+    <section class="panel">
+      <h2>🎮 開箱控制</h2>
+      <div class="row">
+        <label>本次總箱數（上限 5000）</label>
+        <input id="totalInput" type="number" min="1" max="5000" value="5000">
+        <button id="applyTotal" class="btn1">套用並重置</button>
+        <span class="small">套用後會重置統計並把可開數設為上方數值。</span>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <label>單次開箱（1–100）</label>
+        <input id="batch" type="number" min="1" max="100" value="50">
+        <button id="openBtn" class="btn1">開始開箱</button>
+        <button id="openAllBtn" class="btn2">一路開完</button>
+        <button id="resetBtn" class="btn2">重置</button>
+        <b class="mono">剩餘：<span id="remain">5000</span></b>
+      </div>
+
+      <div class="kpi" style="margin-top:10px">
+        <div><div class="small">本輪開箱</div><b id="kpiNow" class="mono">0</b></div>
+        <div><div class="small">累計開箱</div><b id="kpiTotal" class="mono">0</b></div>
+        <div><div class="small">本輪 全軍（金當量）</div><b id="kpiGEqNow" class="mono gold">0.0000</b></div>
+        <div><div class="small">累計 全軍（金當量）</div><b id="kpiGEq" class="mono gold">0.0000</b></div>
+      </div>
+
+      <h2>📜 本輪紀錄（最多 100 筆）</h2>
+      <div id="log" class="log mono small"></div>
+    </section>
+
+    <section class="panel">
+      <h2>🧮 期望值與成本（每箱）</h2>
+      <div class="row">
+        <label>禮包價格</label>
+        <input id="price" type="number" step="0.01" value="100">
+        <label>每包箱數</label>
+        <input id="boxesPerPack" type="number" value="50">
+      </div>
+      <table style="margin-top:10px">
+        <thead><tr><th>指標</th><th class="right">數值</th></tr></thead>
+        <tbody id="evTable"></tbody>
+      </table>
+
+      <h2 style="margin-top:14px">🎯 本次 <span id="targetX" class="mono">5000</span> 箱的「期望結果」</h2>
+      <table style="margin-top:8px">
+        <thead><tr><th>（A）全軍衝鋒</th><th class="right">期望數量</th><th class="right">金當量</th></tr></thead>
+        <tbody id="evArmyBody"></tbody>
+        <tfoot><tr><th>合計（金當量）</th><th></th><th class="right mono gold" id="evArmySum">0</th></tr></tfoot>
+      </table>
+      <table style="margin-top:8px">
+        <thead><tr><th>（B）全部類別（全部換算成金色）</th><th class="right">期望數量</th><th class="right">金當量</th></tr></thead>
+        <tbody id="evAllBody"></tbody>
+        <tfoot><tr><th>合計（金當量）</th><th></th><th class="right mono gold" id="evAllSum">0</th></tr></tfoot>
+      </table>
+    </section>
+  </div>
+
+  <section class="panel" style="margin-top:14px">
+    <h2>💎 全軍衝鋒（金當量）累計</h2>
+    <table>
+      <thead><tr><th>稀有度</th><th class="right">數量</th><th class="right">折算金當量</th></tr></thead>
+      <tbody id="rarityRows"></tbody>
+      <tfoot><tr><th>合計（金當量）</th><th></th><th class="right mono gold" id="raritySum">0.0000</th></tr></tfoot>
+    </table>
+  </section>
+
+  <section class="panel" style="margin-top:14px">
+    <h2>📦 所有掉落統計（各類別 × 稀有度）</h2>
+    <table>
+      <thead><tr><th>類別</th><th class="right">白</th><th class="right">綠</th><th class="right">藍</th><th class="right">紫</th><th class="right">金</th><th class="right">合計</th></tr></thead>
+      <tbody id="typeRows"></tbody>
+      <tfoot><tr><th>總計</th><th class="right mono" id="sumW">0</th><th class="right mono" id="sumG">0</th><th class="right mono" id="sumB">0</th><th class="right mono" id="sumP">0</th><th class="right mono" id="sumY">0</th><th class="right mono" id="sumTotal">0</th></tr></tfoot>
+    </table>
+    <div class="small" style="margin-top:6px">備註：各類別僅做掉落計數；金當量換算僅針對「全軍」。</div>
+  </section>
+</div>
+
+<script>
+// =============== 常數 ===============
+const TYPES = [
+  {name:'全軍衝鋒寶石', p:2.5},
+  {name:'步騎衝鋒寶石', p:6.0},
+  {name:'騎弓衝鋒寶石', p:6.0},
+  {name:'弓步衝鋒寶石', p:6.0},
+  {name:'狩魔者寶石', p:8.83},
+  {name:'格里芬寶石', p:8.83},
+  {name:'荊棘寶石', p:8.83},
+  {name:'龍蜥寶石', p:8.83},
+  {name:'巨人寶石', p:8.83},
+  {name:'斬魂者寶石', p:8.84},
+  {name:'機關木馬寶石', p:8.84},
+  {name:'哈普剛肯寶石', p:8.83},
+  {name:'布萊斯寶石', p:8.84},
+];
+
+const RARITIES = [
+  {key:'白', label:'普通', p:0.65,  k:1/256, cls:'white'},
+  {key:'綠', label:'罕見', p:0.155, k:1/64,  cls:'green'},
+  {key:'藍', label:'稀有', p:0.17,  k:1/16,  cls:'blue'},
+  {key:'紫', label:'史詩', p:0.02,  k:1/4,   cls:'purple'},
+  {key:'金', label:'傳奇', p:0.005, k:1,     cls:'gold'},
+];
+
+const P_ALLARMY = 0.025;                                   // 只計全軍的類別機率
+const RARITY_GOLD_SUM = RARITIES.reduce((s,r)=>s+r.p*r.k,0);// 全部類別：稀有度→金當量/箱 = 0.0255859375
+const GOLD_EQ_PER_BOX = P_ALLARMY * RARITY_GOLD_SUM;        // 全軍：金當量/箱 = 0.0006396484375
+
+// =============== 狀態 ===============
+let targetTotal = 5000;     // 本次總箱數上限
+let remain = 5000;          // 可開剩餘
+let opened = 0;             // 累計開箱
+let rarityCount = { '白':0,'綠':0,'藍':0,'紫':0,'金':0 }; // 只記錄全軍
+let typeRarity = initTypeRarity();                          // 全類別計數
+let logList = [];
+
+function initTypeRarity(){
+  const m={}; TYPES.forEach(t=>m[t.name]={'白':0,'綠':0,'藍':0,'紫':0,'金':0,total:0});
+  return m;
+}
+
+// =============== 工具 ===============
+function pickWeighted(items,key='p'){
+  const sum = items.reduce((s,x)=>s+x[key],0);
+  let r = Math.random()*sum, acc=0; for(const it of items){ acc+=it[key]; if(r<=acc) return it; }
+  return items[items.length-1];
+}
+function to4(v){return (Math.round(v*10000)/10000).toFixed(4)}
+function goldSum(){ return RARITIES.reduce((s,r)=>s + (rarityCount[r.key]||0)*r.k,0); }
+function appendLog(html){ logList.push(html); if(logList.length>100) logList.shift(); document.getElementById('log').innerHTML = logList.map(x=>`<div>${x}</div>`).join(''); }
+
+// =============== 視圖渲染 ===============
+function renderKPIs(nowBatch=0, nowGold=0){
+  document.getElementById('kpiNow').textContent = nowBatch;
+  document.getElementById('kpiGEqNow').textContent = to4(nowGold);
+  document.getElementById('kpiTotal').textContent = opened;
+  document.getElementById('kpiGEq').textContent = to4(goldSum());
+  document.getElementById('remain').textContent = remain;
+}
+
+function renderRarityTable(){
+  const tbody = document.getElementById('rarityRows');
+  tbody.innerHTML = RARITIES.map(r=>{
+    const n = rarityCount[r.key]||0; const g = n*r.k;
+    return `<tr><td class="${r.cls}">${r.label}（${r.key}）</td><td class="right mono">${to4(n)}</td><td class="right mono ${r.cls}">${to4(g)}</td></tr>`;
+  }).join('');
+  document.getElementById('raritySum').textContent = to4(goldSum());
+}
+
+function renderTypeTable(){
+  const tbody = document.getElementById('typeRows');
+  const rows = TYPES.map(t=>{
+    const c = typeRarity[t.name];
+    return `<tr><td>${t.name}</td><td class="right mono">${c['白']}</td><td class="right mono">${c['綠']}</td><td class="right mono">${c['藍']}</td><td class="right mono">${c['紫']}</td><td class="right mono">${c['金']}</td><td class="right mono">${c.total}</td></tr>`
+  }).join('');
+  tbody.innerHTML = rows;
+  const sums={'白':0,'綠':0,'藍':0,'紫':0,'金':0,total:0};
+  TYPES.forEach(t=>{const c=typeRarity[t.name]; for(const k in sums){if(k!=='total') sums[k]+=c[k];} sums.total+=c.total;});
+  document.getElementById('sumW').textContent=sums['白'];
+  document.getElementById('sumG').textContent=sums['綠'];
+  document.getElementById('sumB').textContent=sums['藍'];
+  document.getElementById('sumP').textContent=sums['紫'];
+  document.getElementById('sumY').textContent=sums['金'];
+  document.getElementById('sumTotal').textContent=sums.total;
+}
+
+function renderEVPerBox(){
+  const price=Number(document.getElementById('price').value||100);
+  const bpp=Number(document.getElementById('boxesPerPack').value||50);
+  const costPerBox = price/bpp;
+  const boxesPerGold = 1/GOLD_EQ_PER_BOX;           // 全軍：幾箱=1金
+  const costPerGold = boxesPerGold*costPerBox;       // 全軍：每金成本
+  const rows=[
+    ['每箱 全軍金當量（EV）', to4(GOLD_EQ_PER_BOX)],
+    ['1 金當量 需要箱數（EV，僅全軍）', to4(boxesPerGold)],
+    ['1 金當量 成本（依上方價格/箱數）', to4(costPerGold)],
+    ['直接出金（全軍·金）機率/箱', to4(P_ALLARMY*0.005)],
+    ['只靠直接出金的期望箱數', to4(1/(P_ALLARMY*0.005))],
+  ];
+  document.getElementById('evTable').innerHTML = rows.map(([k,v])=>`<tr><td>${k}</td><td class="right mono">${v}</td></tr>`).join('');
+}
+
+function renderEVofTarget(){
+  document.getElementById('targetX').textContent = targetTotal;
+
+  // （A）全軍期望
+  const armyBody = document.getElementById('evArmyBody');
+  let armySum=0; let rowsA='';
+  RARITIES.forEach(r=>{
+    const c = targetTotal * P_ALLARMY * r.p; // 全軍：期望顆數
+    const g = c * r.k; armySum += g;
+    rowsA += `<tr><td class="${r.cls}">${r.label}（${r.key}）</td><td class=\"right mono\">${to4(c)}</td><td class=\"right mono ${r.cls}\">${to4(g)}</td></tr>`;
+  });
+  armyBody.innerHTML = rowsA; document.getElementById('evArmySum').textContent = to4(armySum);
+
+  // （B）全部類別期望（只以稀有度→金當量換算，與類別無關）
+  const allBody = document.getElementById('evAllBody');
+  let allSum=0; let rowsB='';
+  RARITIES.forEach(r=>{
+    const c = targetTotal * r.p;      // 全部類別：期望顆數（每箱必出 1 顆）
+    const g = c * r.k; allSum += g;   // 換算金當量
+    rowsB += `<tr><td class="${r.cls}">${r.label}（${r.key}）</td><td class=\"right mono\">${to4(c)}</td><td class=\"right mono ${r.cls}\">${to4(g)}</td></tr>`;
+  });
+  allBody.innerHTML = rowsB; document.getElementById('evAllSum').textContent = to4(allSum);
+}
+
+// =============== 行為 ===============
+function openBoxes(n){
+  if(remain<=0) { appendLog('<span class="small">已無剩餘箱數。</span>'); return; }
+  const take = Math.max(1, Math.min(100, Math.floor(+n||1)));
+  const batch = Math.min(take, remain);
+  let nowGold=0;
+  for(let i=0;i<batch;i++){
+    const t = pickWeighted(TYPES,'p');
+    const r = pickWeighted(RARITIES,'p');
+    // 類別計數
+    typeRarity[t.name][r.key] += 1; typeRarity[t.name].total += 1;
+    if(t.name==='全軍衝鋒寶石'){
+      rarityCount[r.key]+=1; nowGold += r.k;
+      appendLog(`🎖️ 全軍 ×1 ➜ <span class="${r.cls}">${r.label}</span>`);
+    }else{
+      appendLog(`📦 ${t.name} ×1 ➜ <span class="${r.cls}">${r.label}</span>`);
+    }
+  }
+  opened += batch; remain -= batch;
+  renderKPIs(batch, nowGold); renderRarityTable(); renderTypeTable();
+}
+
+function openAll(){ while(remain>0){ openBoxes(100); if(remain<=0) break; } }
+
+function hardReset(to=5000){
+  targetTotal = Math.max(1, Math.min(5000, Math.floor(+to||5000)));
+  remain = targetTotal; opened=0; rarityCount={'白':0,'綠':0,'藍':0,'紫':0,'金':0};
+  typeRarity = initTypeRarity();
+  logList=[]; document.getElementById('log').innerHTML='';
+  document.getElementById('remain').textContent = remain;
+  document.getElementById('totalInput').value = targetTotal;
+  renderKPIs(0,0); renderRarityTable(); renderTypeTable(); renderEVofTarget();
+}
+
+// =============== 綁定 ===============
+window.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('applyTotal').addEventListener('click',()=>hardReset(document.getElementById('totalInput').value));
+  document.getElementById('openBtn').addEventListener('click',()=>openBoxes(document.getElementById('batch').value));
+  document.getElementById('openAllBtn').addEventListener('click',openAll);
+  document.getElementById('resetBtn').addEventListener('click',()=>hardReset(targetTotal));
+  document.getElementById('price').addEventListener('input',renderEVPerBox);
+  document.getElementById('boxesPerPack').addEventListener('input',renderEVPerBox);
+
+  // 初始渲染
+  renderEVPerBox(); renderEVofTarget(); renderRarityTable(); renderTypeTable(); renderKPIs(0,0);
+});
+</script>
+</body>
+</html>
